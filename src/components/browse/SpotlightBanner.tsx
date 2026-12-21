@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 import {
   formatPrice,
   getFirstName,
@@ -21,15 +22,11 @@ export function SpotlightBanner({
     <section className="mkt-proof-band" aria-label="Featured campus pick">
       <article className="mkt-spotlight">
         <div className="mkt-spotlight-media">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <MarketplaceImage
             src={listing.imageUrl}
             alt={listing.imageAlt || listing.title}
-            width={1152}
-            height={864}
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
+            sizes="(max-width: 960px) 100vw, 560px"
+            priority
           />
         </div>
 

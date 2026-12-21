@@ -1,6 +1,7 @@
 "use client";
 
 import { ImagePlus, MapPin } from "lucide-react";
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 import { formatPriceInput, getInitials } from "@/lib/marketplace/formatters";
 import type { ListingDraft } from "@/types/marketplace";
 
@@ -33,12 +34,11 @@ export function LiveListingPreview({
       <div className="mkt-preview-sheet">
         <div className="mkt-preview-photo">
           {previewUrl ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
+            <MarketplaceImage
               src={previewUrl}
               alt={displayTitle}
-              width={800}
-              height={600}
+              sizes="(max-width: 960px) 100vw, 480px"
+              priority
             />
           ) : (
             <span className="mkt-detail-location">

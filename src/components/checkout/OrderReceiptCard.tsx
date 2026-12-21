@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 import { formatCentsUsd } from "@/lib/stripe/fees";
 import type { OrderReceipt } from "@/types/stripe";
 
@@ -37,14 +38,15 @@ export function OrderReceiptCard({ receipt }: { receipt: OrderReceipt }) {
 
         <div className="mkt-receipt-item">
           {receipt.listingImageUrl ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={receipt.listingImageUrl}
-              alt={receipt.listingTitle}
-              width={96}
-              height={72}
-              className="mkt-receipt-thumb"
-            />
+            <div className="mkt-receipt-thumb">
+              <MarketplaceImage
+                src={receipt.listingImageUrl}
+                alt={receipt.listingTitle}
+                sizes="88px"
+                priority={false}
+                compact
+              />
+            </div>
           ) : (
             <div className="mkt-receipt-thumb" aria-hidden="true" />
           )}

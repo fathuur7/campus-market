@@ -102,7 +102,7 @@
 .mkt-manage-list { display: flex; flex-direction: column; border-top: var(--rule-hair) solid var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .mkt-manage-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: var(--space-md); padding: var(--space-md) 0; }
 .mkt-manage-row + .mkt-manage-row { border-top: var(--rule-hair) solid var(--color-rule); }
-.mkt-manage-thumb { width: 76px; aspect-ratio: 4 / 3; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-inner); background-color: var(--color-paper-2); object-fit: cover; }
+.mkt-manage-thumb { position: relative; width: 76px; aspect-ratio: 4 / 3; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-inner); background-color: var(--color-paper-2); overflow: hidden; }
 .mkt-manage-info { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
 .mkt-manage-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-xs); flex-wrap: wrap; }
 

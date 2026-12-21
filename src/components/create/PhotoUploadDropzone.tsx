@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { Trash2, Upload } from "lucide-react";
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 import { validateListingImageFile } from "@/lib/supabase/storageApi";
 import { formatFileSize } from "./createValidation";
 
@@ -104,14 +105,15 @@ export function PhotoUploadDropzone({
       {file && previewUrl && (
         <div className="mkt-upload-preview">
           <div className="mkt-seller-id">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              className="mkt-upload-thumb"
-              src={previewUrl}
-              alt="Selected listing photo thumbnail"
-              width={64}
-              height={48}
-            />
+            <div className="mkt-upload-thumb">
+              <MarketplaceImage
+                src={previewUrl}
+                alt="Selected listing photo thumbnail"
+                sizes="64px"
+                priority
+                compact
+              />
+            </div>
             <div className="mkt-seller-meta">
               <span className="mkt-seller-name">{file.name}</span>
               <span className="mkt-seller-dept num">

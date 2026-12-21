@@ -247,12 +247,13 @@
 }
 
 .mkt-receipt-thumb {
+  position: relative;
   width: 96px;
   aspect-ratio: 4 / 3;
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-inner);
   background-color: var(--color-paper-2);
-  object-fit: cover;
+  overflow: hidden;
 }
 
 .mkt-receipt-meta {
@@ -344,13 +345,14 @@
 }
 
 .mkt-orders-thumb {
+  position: relative;
   width: 52px;
   aspect-ratio: 4 / 3;
   flex-shrink: 0;
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-inner);
   background-color: var(--color-paper-2);
-  object-fit: cover;
+  overflow: hidden;
 }
 
 @media (hover: hover) and (pointer: fine) {

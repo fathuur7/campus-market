@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { RotateCcw } from "lucide-react";
 import { motion } from "motion/react";
 import { catalogGridVariants } from "@/motion/variants";
@@ -9,14 +10,20 @@ import { CatalogHeader } from "./CatalogHeader";
 import { CatalogSkeleton } from "./CatalogSkeleton";
 import { ListingCard } from "./ListingCard";
 import { MarketplaceSidebar } from "./MarketplaceSidebar";
-import { MobileCategoryStrip, MobileFilterDrawer } from "./MobileFilterDrawer";
+import { MobileCategoryStrip, MobileFilterBar } from "./MobileFilterBar";
 import { PaginationBar } from "./PaginationBar";
 import { QuickPresetsBar } from "./QuickPresetsBar";
 import { SpotlightBanner } from "./SpotlightBanner";
 import { useBrowseState } from "./useBrowseState";
 
+const MobileFilterDrawer = dynamic(
+  () => import("./MobileFilterDrawer").then((mod) => mod.MobileFilterDrawer),
+  { ssr: false },
+);
+
 export function MarketplaceBrowse() {
   const catalogRef = useRef<HTMLElement>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const browse = useBrowseState();
 
   if (browse.status === "loading") return <CatalogSkeleton />;
@@ -24,40 +31,29 @@ export function MarketplaceBrowse() {
   const handlePageChange = (nextPage: number) => {
     browse.updateParams({ page: String(nextPage) });
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    catalogRef.current?.scrollIntoView({
-      behavior: reduce ? "auto" : "smooth",
-      block: "start",
-    });
+    catalogRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
 
-  const sharedFilters = {
-    minPrice: browse.minDraft,
-    maxPrice: browse.maxDraft,
-    condition: browse.condition,
-    location: browse.location,
-    locations: browse.locations,
-    hideSold: browse.hideSold,
-    savedOnly: browse.savedOnly,
-    savedCount: browse.savedCount,
-    hasActiveFilters: browse.hasActiveFilters,
-    onMinPriceChange: browse.setMinPrice,
-    onMaxPriceChange: browse.setMaxPrice,
+  const filterControls = {
+    minPrice: browse.minDraft, maxPrice: browse.maxDraft, condition: browse.condition,
+    location: browse.location, locations: browse.locations, hideSold: browse.hideSold,
+    onMinPriceChange: browse.setMinPrice, onMaxPriceChange: browse.setMaxPrice,
     onPriceEditingChange: browse.setEditingPrice,
     onConditionChange: (next: typeof browse.condition) => browse.updateParams({ condition: next }),
     onLocationChange: (next: string) => browse.updateParams({ location: next }),
     onHideSoldChange: (checked: boolean) => browse.updateParams({ hideSold: checked ? "1" : null }),
+  };
+  const sharedBarProps = {
+    savedOnly: browse.savedOnly, savedCount: browse.savedCount, hasActiveFilters: browse.hasActiveFilters,
     onSavedOnlyChange: (checked: boolean) => browse.updateParams({ saved: checked ? "1" : null }),
     onReset: browse.resetFilters,
   };
 
   const showSpotlight =
-    browse.status === "ready" &&
-    browse.pageData.currentPage === 1 &&
-    !browse.hasActiveFilters &&
-    browse.spotlightListing !== null;
+    browse.status === "ready" && browse.pageData.currentPage === 1 &&
+    !browse.hasActiveFilters && browse.spotlightListing !== null;
   const isBuyNowReady = (item: { status: string; price: number; sellerEmail: string }) =>
-    item.status === "available" &&
-    item.price >= 0.5 &&
+    item.status === "available" && item.price >= 0.5 &&
     browse.readySellerEmails.has(item.sellerEmail.trim().toLowerCase());
   const isEmptyWatchlist = browse.savedOnly && browse.savedCount === 0;
 
@@ -67,7 +63,8 @@ export function MarketplaceBrowse() {
         activeCategory={browse.category}
         categoryCounts={browse.categoryCounts}
         onCategoryChange={(next) => browse.updateParams({ category: next })}
-        {...sharedFilters}
+        {...sharedBarProps}
+        {...filterControls}
       />
 
       <section ref={catalogRef} className="mkt-catalog" aria-label="Marketplace listings">
@@ -76,7 +73,13 @@ export function MarketplaceBrowse() {
           categoryCounts={browse.categoryCounts}
           onCategoryChange={(next) => browse.updateParams({ category: next })}
         />
-        <MobileFilterDrawer activeDrawerCount={browse.activeDrawerCount} {...sharedFilters} />
+        <MobileFilterBar
+          isOpen={mobileFiltersOpen}
+          onToggle={() => setMobileFiltersOpen((prev) => !prev)}
+          activeDrawerCount={browse.activeDrawerCount}
+          {...sharedBarProps}
+        />
+        {mobileFiltersOpen ? <MobileFilterDrawer {...filterControls} /> : null}
 
         {showSpotlight && browse.spotlightListing ? (
           <SpotlightBanner

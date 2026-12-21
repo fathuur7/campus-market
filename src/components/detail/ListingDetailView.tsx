@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, MapPin } from "lucide-react";
 import { ListingCard } from "@/components/browse/ListingCard";
@@ -12,9 +13,10 @@ import { DetailActionBar } from "./DetailActionBar";
 import { ListingMediaStage } from "./ListingMediaStage";
 import { MeetupSafetyBox } from "./MeetupSafetyBox";
 import { MessageSellerForm } from "./MessageSellerForm";
-import { PhotoLightbox } from "./PhotoLightbox";
-import { ReportListingDialog } from "./ReportListingDialog";
 import { SellerCard } from "./SellerCard";
+
+const PhotoLightbox = dynamic(() => import("./PhotoLightbox").then((m) => m.PhotoLightbox), { ssr: false });
+const ReportListingDialog = dynamic(() => import("./ReportListingDialog").then((m) => m.ReportListingDialog), { ssr: false });
 
 interface ListingDetailViewProps {
   listingId: string;
@@ -27,23 +29,15 @@ interface ListingDetailViewProps {
 }
 
 export function ListingDetailView({
-  listingId,
-  initialListing,
-  initialRelated,
-  initialSellerCount,
-  initialSellerStripeReady,
-  initialReadySellerEmails,
-  checkoutCancelled = false,
+  listingId, initialListing, initialRelated, initialSellerCount,
+  initialSellerStripeReady, initialReadySellerEmails, checkoutCancelled = false,
 }: ListingDetailViewProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
   const detail = useListingDetail(listingId, {
-    listing: initialListing,
-    related: initialRelated,
-    sellerListingCount: initialSellerCount,
-    sellerStripeReady: initialSellerStripeReady,
-    readySellerEmails: initialReadySellerEmails,
+    listing: initialListing, related: initialRelated, sellerListingCount: initialSellerCount,
+    sellerStripeReady: initialSellerStripeReady, readySellerEmails: initialReadySellerEmails,
   });
 
   if (detail.status === "not-found") {
@@ -158,11 +152,13 @@ export function ListingDetailView({
         </section>
       )}
 
-      <PhotoLightbox
-        open={lightboxOpen} onClose={() => setLightboxOpen(false)}
-        imageUrl={listing.imageUrl} imageAlt={listing.imageAlt}
-        title={listing.title} priceLabel={formattedPrice}
-      />
+      {lightboxOpen && (
+        <PhotoLightbox
+          open={lightboxOpen} onClose={() => setLightboxOpen(false)}
+          imageUrl={listing.imageUrl} imageAlt={listing.imageAlt}
+          title={listing.title} priceLabel={formattedPrice}
+        />
+      )}
 
       {reportOpen && (
         <ReportListingDialog

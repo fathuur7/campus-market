@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CreditCard } from "lucide-react";
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 import { formatListedAge } from "@/lib/marketplace/formatters";
 import { formatCentsUsd } from "@/lib/stripe/fees";
 import type { SellerOrderSummary } from "@/types/stripe";
@@ -45,14 +46,15 @@ export function SellerOrdersList({ orders }: SellerOrdersListProps) {
                   <td>
                     <div className="mkt-orders-item">
                       {order.listingImageUrl ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={order.listingImageUrl}
-                          alt={order.listingTitle}
-                          width={52}
-                          height={39}
-                          className="mkt-orders-thumb"
-                        />
+                        <div className="mkt-orders-thumb">
+                          <MarketplaceImage
+                            src={order.listingImageUrl}
+                            alt={order.listingTitle}
+                            sizes="72px"
+                            priority={false}
+                            compact
+                          />
+                        </div>
                       ) : null}
                       {order.listingId ? (
                         <Link href={`/listing/${order.listingId}`} className="mkt-seller-name">

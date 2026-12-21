@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 
 interface PhotoLightboxProps {
   open: boolean;
@@ -32,6 +33,9 @@ export function PhotoLightbox({
     } else if (!open && dialog.open) {
       dialog.close();
     }
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   function handleDialogClick(event: React.MouseEvent<HTMLDialogElement>) {
@@ -76,14 +80,15 @@ export function PhotoLightbox({
           <span>Close</span>
         </button>
       </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        className="mkt-lightbox-img"
-        src={imageUrl}
-        alt={imageAlt}
-        width={1152}
-        height={864}
-      />
+      <div className="mkt-lightbox-stage">
+        <MarketplaceImage
+          src={imageUrl}
+          alt={imageAlt || title}
+          sizes="92vw"
+          objectFit="contain"
+          priority
+        />
+      </div>
     </dialog>
   );
 }

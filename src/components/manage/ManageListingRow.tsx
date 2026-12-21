@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CheckCircle2, RotateCcw, Trash2 } from "lucide-react";
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 import { formatPrice } from "@/lib/marketplace/formatters";
 import type { MarketplaceListing } from "@/types/marketplace";
 
@@ -29,14 +30,15 @@ export function ManageListingRow({
 
   return (
     <div className="mkt-manage-row">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        className="mkt-manage-thumb"
-        src={listing.imageUrl}
-        alt={listing.imageAlt}
-        width={76}
-        height={57}
-      />
+      <div className="mkt-manage-thumb">
+        <MarketplaceImage
+          src={listing.imageUrl}
+          alt={listing.imageAlt || listing.title}
+          sizes="96px"
+          priority={false}
+          compact
+        />
+      </div>
 
       <div className="mkt-manage-info">
         <Link href={`/listing/${listing.id}`} className="mkt-seller-name">

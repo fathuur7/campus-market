@@ -73,12 +73,13 @@
   background-color: var(--color-paper);
 }
 .mkt-upload-thumb {
+  position: relative;
   width: 64px;
   height: 48px;
   flex-shrink: 0;
   border-radius: var(--radius-inner);
-  object-fit: cover;
   border: var(--rule-hair) solid var(--color-rule);
+  overflow: hidden;
 }
 
 .mkt-form-actions {

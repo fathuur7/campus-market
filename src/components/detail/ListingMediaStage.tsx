@@ -1,5 +1,6 @@
 "use client";
 
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 import { formatListedAge } from "@/lib/marketplace/formatters";
 import type { MarketplaceListing } from "@/types/marketplace";
 
@@ -23,13 +24,11 @@ export function ListingMediaStage({
           onClick={onOpenLightbox}
           aria-label={`Open full size photo of ${listing.title}`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <MarketplaceImage
             src={listing.imageUrl}
-            alt={listing.imageAlt}
-            width={1152}
-            height={864}
-            fetchPriority="high"
+            alt={listing.imageAlt || listing.title}
+            sizes="(max-width: 960px) 100vw, 720px"
+            priority
           />
         </button>
       </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Bookmark, MessageSquare } from "lucide-react";
 import { motion } from "motion/react";
+import { MarketplaceImage } from "@/components/ui/MarketplaceImage";
 import { useSavedListings } from "@/hooks/useSavedListings";
 import {
   formatListedAge,
@@ -41,15 +42,15 @@ export function ListingCard({
         data-sold={isSold ? "true" : undefined}
       >
         <div className="mkt-card-media">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <MarketplaceImage
             src={listing.imageUrl}
             alt={listing.imageAlt || listing.title}
-            width={1152}
-            height={864}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            fetchPriority={priority ? "high" : undefined}
+            sizes={
+              isList
+                ? "(max-width: 640px) 100vw, 220px"
+                : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            }
+            priority={priority}
           />
           {isSold ? <span className="mkt-sold-badge">Sold</span> : null}
           {isFree ? (
