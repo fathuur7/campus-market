@@ -34,6 +34,7 @@ export function useBrowseState() {
   const seller = parseSellerParam(searchParams.get("seller"));
   const hideSold = parseFlagParam(searchParams.get("hideSold"));
   const savedOnly = parseFlagParam(searchParams.get("saved"));
+  const buyNowOnly = parseFlagParam(searchParams.get("buyNow"));
   const sort = parseSortParam(searchParams.get("sort"));
   const viewMode = parseViewParam(searchParams.get("view"));
   const page = parsePageParam(searchParams.get("page"));
@@ -70,6 +71,7 @@ export function useBrowseState() {
     hideSold,
     savedOnly,
     savedIds,
+    buyNowOnly,
     sort,
     page,
     pageSize,
@@ -110,7 +112,7 @@ export function useBrowseState() {
     setMaxDraft("");
     updateParams({
       category: null, q: null, min: null, max: null, condition: null,
-      location: null, seller: null, hideSold: null, saved: null, page: null,
+      location: null, seller: null, hideSold: null, saved: null, buyNow: null, page: null,
     });
   };
 
@@ -127,6 +129,7 @@ export function useBrowseState() {
       query.trim() ||
       seller ||
       savedOnly ||
+      buyNowOnly ||
       activeDrawerCount > 0,
   );
 
@@ -148,6 +151,8 @@ export function useBrowseState() {
     sellerLabel: seller ? resolveSellerLabel(seller, catalog.sellerNames) : "",
     hideSold,
     savedOnly,
+    buyNowOnly,
+    readySellerEmails: catalog.readySellerEmails,
     savedCount,
     sort,
     viewMode,

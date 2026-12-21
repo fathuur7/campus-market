@@ -6,7 +6,7 @@ interface FormFieldProps {
   id: string;
   label: string;
   helpId: string;
-  hint: string;
+  hint: ReactNode;
   error?: string;
   children: ReactNode;
 }

@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Plus, RotateCcw } from "lucide-react";
+import { CreditCard, Plus, RotateCcw } from "lucide-react";
 import { useMyListings } from "@/hooks/useMyListings";
 import { ManageListingRow } from "./ManageListingRow";
 import { SellerInboxList } from "./SellerInboxList";
+import { SellerOrdersList } from "./SellerOrdersList";
 
 export function MyListingsManager() {
   const {
     listings,
     inquiries,
+    orders,
     status,
     error,
     busyIds,
@@ -54,6 +56,9 @@ export function MyListingsManager() {
             <span className="mkt-tag">
               <span className="num">{totalInquiries}</span> Inquiries
             </span>
+            <span className="mkt-tag">
+              <span className="num">{orders.length}</span> Paid orders
+            </span>
           </div>
         </div>
 
@@ -62,6 +67,18 @@ export function MyListingsManager() {
           <span>Create new listing</span>
         </Link>
       </header>
+
+      <aside className="mkt-payout-banner" aria-label="Stripe seller payouts">
+        <div className="mkt-payout-banner-copy">
+          <CreditCard size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+          <p>
+            Enable instant Buy Now checkout on your listings with Stripe Connect (90% direct payout, 10% platform fee).
+          </p>
+        </div>
+        <Link href="/connect" className="mkt-btn mkt-btn--sm">
+          Seller payouts
+        </Link>
+      </aside>
 
       {status === "loading" && (
         <div className="mkt-manage-list" role="status" aria-label="Loading your listings">
@@ -128,6 +145,7 @@ export function MyListingsManager() {
         </div>
       )}
 
+      {status === "ready" && <SellerOrdersList orders={orders} />}
       {status === "ready" && <SellerInboxList inquiries={inquiries} />}
     </div>
   );

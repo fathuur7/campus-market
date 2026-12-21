@@ -6,6 +6,7 @@ import {
   sendResendNotification,
   type RateLimitRule,
 } from "@/lib/marketplace/resendNotify";
+import { getSafeAppOrigin } from "@/lib/stripe/client";
 import { getSupabaseUrl } from "@/lib/supabase/client";
 
 const EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -141,7 +142,7 @@ export async function POST(request: NextRequest) {
     listingTitle,
     listingPrice: Number.isFinite(listingPrice) ? listingPrice : 0,
     message: parsedMessage.message,
-    origin: request.nextUrl.origin,
+    origin: getSafeAppOrigin(request),
   });
 
   return NextResponse.json({ ok: true, saved: true, message: parsedMessage, email }, { status: 201 });

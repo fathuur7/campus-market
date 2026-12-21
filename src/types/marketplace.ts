@@ -70,6 +70,8 @@ export interface ListingFilterOptions {
   hideSold?: boolean;
   savedOnly?: boolean;
   savedIds?: ReadonlySet<string>;
+  buyNowOnly?: boolean;
+  readySellerEmails?: ReadonlySet<string>;
   sort?: ListingSort;
 }
 

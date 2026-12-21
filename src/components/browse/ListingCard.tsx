@@ -17,17 +17,20 @@ export interface ListingCardProps {
   listing: MarketplaceListing;
   viewMode?: ListingViewMode;
   priority?: boolean;
+  buyNowReady?: boolean;
 }
 
 export function ListingCard({
   listing,
   viewMode = "grid",
   priority = false,
+  buyNowReady = false,
 }: ListingCardProps) {
   const { isSaved, toggleSaved } = useSavedListings();
   const isList = viewMode === "list";
   const isSold = listing.status === "sold";
   const isFree = listing.price === 0 && !isSold;
+  const canBuyNow = buyNowReady && !isSold && listing.price >= 0.5;
   const saved = isSaved(listing.id);
 
   return (
@@ -52,6 +55,11 @@ export function ListingCard({
           {isFree ? (
             <span className="mkt-free-badge absolute top-2 left-2 z-10">
               Free pickup
+            </span>
+          ) : null}
+          {canBuyNow ? (
+            <span className="mkt-tag mkt-tag--buy mkt-buy-overlay">
+              Buy Now
             </span>
           ) : null}
         </div>

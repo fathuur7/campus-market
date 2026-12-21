@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 interface ListingPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ checkout?: string | string[] }>;
 }
 
 export async function generateMetadata({
@@ -40,9 +41,13 @@ export async function generateMetadata({
   }
 }
 
-export default async function ListingDetailPage({ params }: ListingPageProps) {
-  const { id } = await params;
-  const { listing, related, sellerListingCount } = await fetchListingById(id);
+export default async function ListingDetailPage({
+  params,
+  searchParams,
+}: ListingPageProps) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { listing, related, sellerListingCount, sellerStripeReady } =
+    await fetchListingById(id);
 
   if (!listing) {
     notFound();
@@ -54,6 +59,8 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
       initialListing={listing}
       initialRelated={related}
       initialSellerCount={sellerListingCount}
+      initialSellerStripeReady={sellerStripeReady}
+      checkoutCancelled={query.checkout === "cancelled"}
     />
   );
 }

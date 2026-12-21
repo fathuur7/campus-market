@@ -11,6 +11,7 @@ import type { SellerMessageDraft } from "@/types/marketplace";
 interface MessageSellerFormProps {
   listingId: string;
   sellerName: string;
+  secondarySubmit?: boolean;
   onMessageSent?: () => void;
 }
 
@@ -24,6 +25,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export function MessageSellerForm({
   listingId,
   sellerName,
+  secondarySubmit = false,
   onMessageSent,
 }: MessageSellerFormProps) {
   const baseId = useId();
@@ -145,7 +147,11 @@ export function MessageSellerForm({
         </p>
       </div>
 
-      <button type="submit" className="mkt-btn mkt-btn--primary mkt-btn--full" disabled={submitting}>
+      <button
+        type="submit"
+        className={secondarySubmit ? "mkt-btn mkt-btn--full" : "mkt-btn mkt-btn--primary mkt-btn--full"}
+        disabled={submitting}
+      >
         <Send size={15} aria-hidden="true" />
         <span>{submitting ? "Sending\u2026" : "Send message"}</span>
       </button>

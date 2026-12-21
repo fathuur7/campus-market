@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import Link from "next/link";
 import {
   LISTING_CONDITIONS,
   MARKETPLACE_CATEGORIES,
@@ -98,7 +99,21 @@ export function CreateListingFields({
           />
         </FormField>
 
-        <FormField id={id("email")} label="Contact email" helpId={id("email-h")} hint="Used for buyer inquiry replies." error={errors.sellerEmail}>
+        <FormField
+          id={id("email")}
+          label="Contact email"
+          helpId={id("email-h")}
+          hint={
+            <>
+              Used for buyer replies.{" "}
+              <Link href="/connect" className="mkt-inline-link">
+                Connect with Stripe
+              </Link>{" "}
+              to enable instant Buy Now.
+            </>
+          }
+          error={errors.sellerEmail}
+        >
           <input
             id={id("email")} name="sellerEmail" type="email" autoComplete="email"
             required className="mkt-input" placeholder="you@campus.edu"

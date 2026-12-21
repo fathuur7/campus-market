@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ensureAnonymousSession } from "@/lib/supabase/authSession";
+import { ensureAnonymousSession, getAccessToken } from "@/lib/supabase/authSession";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchMyListings } from "@/lib/supabase/listingsApi";
 import {
@@ -10,11 +10,13 @@ import {
 } from "@/lib/supabase/listingsMutations";
 import { fetchSellerInbox } from "@/lib/supabase/messagesApi";
 import { subscribeToListings } from "@/lib/supabase/realtimeSub";
+import { fetchMySellerOrders } from "@/lib/supabase/stripeApi";
 import type {
   ListingStatus,
   MarketplaceListing,
   SellerInboxMessage,
 } from "@/types/marketplace";
+import type { SellerOrderSummary } from "@/types/stripe";
 
 export type MyListingsStatus = "loading" | "ready" | "error";
 
@@ -22,6 +24,7 @@ export interface UseMyListingsResult {
   userId: string | null;
   listings: MarketplaceListing[];
   inquiries: SellerInboxMessage[];
+  orders: SellerOrderSummary[];
   status: MyListingsStatus;
   error: string | null;
   busyIds: ReadonlySet<string>;
@@ -37,6 +40,7 @@ export function useMyListings(): UseMyListingsResult {
   const [userId, setUserId] = useState<string | null>(null);
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
   const [inquiries, setInquiries] = useState<SellerInboxMessage[]>([]);
+  const [orders, setOrders] = useState<SellerOrderSummary[]>([]);
   const [status, setStatus] = useState<MyListingsStatus>(configured ? "loading" : "error");
   const [error, setError] = useState<string | null>(
     configured ? null : "Marketplace connection is not configured yet.",
@@ -72,14 +76,18 @@ export function useMyListings(): UseMyListingsResult {
 
     void ensureAnonymousSession()
       .then(async (uid) => {
-        const [owned, inbox] = await Promise.all([
+        const [owned, inbox, sellerOrders] = await Promise.all([
           fetchMyListings(uid),
           fetchSellerInbox(uid),
+          getAccessToken()
+            .then((token) => fetchMySellerOrders(token))
+            .catch(() => [] as SellerOrderSummary[]),
         ]);
         if (requestRef.current !== requestId) return;
         setUserId(uid);
         setListings(owned);
         setInquiries(inbox);
+        setOrders(sellerOrders);
         setError(null);
         setStatus("ready");
       })
@@ -138,5 +146,5 @@ export function useMyListings(): UseMyListingsResult {
     setReloadTick((tick) => tick + 1);
   }, []);
 
-  return { userId, listings, inquiries, status, error, busyIds, toggleStatus, removeListing, retry };
+  return { userId, listings, inquiries, orders, status, error, busyIds, toggleStatus, removeListing, retry };
 }

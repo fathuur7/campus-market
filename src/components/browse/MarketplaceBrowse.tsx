@@ -55,6 +55,10 @@ export function MarketplaceBrowse() {
     browse.pageData.currentPage === 1 &&
     !browse.hasActiveFilters &&
     browse.spotlightListing !== null;
+  const isBuyNowReady = (item: { status: string; price: number; sellerEmail: string }) =>
+    item.status === "available" &&
+    item.price >= 0.5 &&
+    browse.readySellerEmails.has(item.sellerEmail.trim().toLowerCase());
   const isEmptyWatchlist = browse.savedOnly && browse.savedCount === 0;
 
   return (
@@ -75,13 +79,16 @@ export function MarketplaceBrowse() {
         <MobileFilterDrawer activeDrawerCount={browse.activeDrawerCount} {...sharedFilters} />
 
         {showSpotlight && browse.spotlightListing ? (
-          <SpotlightBanner listing={browse.spotlightListing} />
+          <SpotlightBanner
+            listing={browse.spotlightListing}
+            buyNowReady={isBuyNowReady(browse.spotlightListing)}
+          />
         ) : null}
 
         <QuickPresetsBar
           category={browse.category} minPrice={browse.minDraft} maxPrice={browse.maxDraft}
           condition={browse.condition} sort={browse.sort} hideSold={browse.hideSold}
-          onApply={browse.applyPreset}
+          buyNowOnly={browse.buyNowOnly} onApply={browse.applyPreset}
         />
 
         <CatalogHeader
@@ -97,6 +104,7 @@ export function MarketplaceBrowse() {
           condition={browse.condition} location={browse.location}
           sellerEmail={browse.seller} sellerLabel={browse.sellerLabel}
           hideSold={browse.hideSold} savedOnly={browse.savedOnly}
+          buyNowOnly={browse.buyNowOnly}
           onClearSeller={() => browse.updateParams({ seller: null })}
           onReset={browse.resetFilters}
         />
@@ -136,6 +144,7 @@ export function MarketplaceBrowse() {
                   listing={listing}
                   viewMode={browse.viewMode}
                   priority={!showSpotlight && index < 4}
+                  buyNowReady={isBuyNowReady(listing)}
                 />
               ))}
             </motion.div>

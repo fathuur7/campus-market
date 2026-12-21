@@ -5,16 +5,27 @@ import type { MarketplaceListing } from "@/types/marketplace";
 interface SellerCardProps {
   listing: MarketplaceListing;
   sellerCount: number;
+  showNoBuyNowNote?: boolean;
 }
 
-export function SellerCard({ listing, sellerCount }: SellerCardProps) {
+export function SellerCard({
+  listing,
+  sellerCount,
+  showNoBuyNowNote = false,
+}: SellerCardProps) {
   const sellerFirst = getFirstName(listing.sellerName);
   const sellerSub = listing.campusArea
     ? `${listing.sellerDepartment}, ${listing.campusArea}`
     : listing.sellerDepartment;
 
   return (
-    <div className="mkt-seller-block">
+    <div
+      className={
+        showNoBuyNowNote
+          ? "mkt-seller-block mkt-seller-block--with-note"
+          : "mkt-seller-block"
+      }
+    >
       <div className="mkt-seller-id">
         <span className="mkt-seller-avatar" aria-hidden="true">
           {getInitials(listing.sellerName)}
@@ -35,6 +46,12 @@ export function SellerCard({ listing, sellerCount }: SellerCardProps) {
           {sellerCount === 1 ? "listing" : "listings"} by {sellerFirst}
         </Link>
       </div>
+
+      {showNoBuyNowNote ? (
+        <p className="mkt-seller-note">
+          Seller hasn&apos;t enabled Stripe Buy Now yet — message to arrange campus pickup.
+        </p>
+      ) : null}
     </div>
   );
 }

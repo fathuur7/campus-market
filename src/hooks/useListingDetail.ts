@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchListingById } from "@/lib/supabase/listingsApi";
 import { subscribeToListings } from "@/lib/supabase/realtimeSub";
+import { fetchSellerStripeReady } from "@/lib/supabase/stripeApi";
 import type { MarketplaceListing } from "@/types/marketplace";
 
 export type ListingDetailStatus = "loading" | "ready" | "not-found" | "error";
@@ -12,12 +13,14 @@ export interface InitialListingDetail {
   listing?: MarketplaceListing | null;
   related?: MarketplaceListing[];
   sellerListingCount?: number;
+  sellerStripeReady?: boolean;
 }
 
 export interface UseListingDetailResult {
   listing: MarketplaceListing | null;
   related: MarketplaceListing[];
   sellerListingCount: number;
+  sellerStripeReady: boolean;
   status: ListingDetailStatus;
   error: string | null;
   isLive: boolean;
@@ -29,6 +32,7 @@ interface DetailState {
   listing: MarketplaceListing | null;
   related: MarketplaceListing[];
   sellerListingCount: number;
+  sellerStripeReady: boolean;
   status: ListingDetailStatus;
   error: string | null;
 }
@@ -49,6 +53,7 @@ export function useListingDetail(
         listing: initial.listing,
         related: initial.related ?? [],
         sellerListingCount: initial.sellerListingCount ?? 1,
+        sellerStripeReady: initial.sellerStripeReady ?? false,
         status: "ready",
         error: null,
       };
@@ -57,6 +62,7 @@ export function useListingDetail(
       listing: null,
       related: [],
       sellerListingCount: 0,
+      sellerStripeReady: false,
       status: configured ? "loading" : "error",
       error: configured ? null : "Marketplace connection is not configured yet.",
     };
@@ -93,6 +99,15 @@ export function useListingDetail(
       realtimeTick === 0
     ) {
       skippedInitialFetchRef.current = true;
+      const initialEmail = initial?.listing?.sellerEmail;
+      if (initial?.sellerStripeReady === undefined && initialEmail) {
+        const requestId = ++requestRef.current;
+        void fetchSellerStripeReady(initialEmail).then((ready) => {
+          if (requestRef.current === requestId) {
+            setState((prev) => ({ ...prev, sellerStripeReady: ready }));
+          }
+        });
+      }
       return;
     }
 
@@ -105,6 +120,7 @@ export function useListingDetail(
             listing: null,
             related: [],
             sellerListingCount: 0,
+            sellerStripeReady: false,
             status: "not-found",
             error: null,
           });
@@ -114,6 +130,7 @@ export function useListingDetail(
           listing: result.listing,
           related: result.related,
           sellerListingCount: result.sellerListingCount,
+          sellerStripeReady: result.sellerStripeReady,
           status: "ready",
           error: null,
         });
@@ -128,7 +145,10 @@ export function useListingDetail(
           error: message,
         }));
       });
-  }, [configured, hasInitialListing, listingId, reloadTick, realtimeTick]);
+  }, [
+    configured, hasInitialListing, initial?.listing?.sellerEmail,
+    initial?.sellerStripeReady, listingId, reloadTick, realtimeTick,
+  ]);
 
   const retry = useCallback(() => {
     setState((prev) => ({
@@ -143,6 +163,7 @@ export function useListingDetail(
     listing: state.listing,
     related: state.related,
     sellerListingCount: state.sellerListingCount,
+    sellerStripeReady: state.sellerStripeReady,
     status: state.status,
     error: state.error,
     isLive,

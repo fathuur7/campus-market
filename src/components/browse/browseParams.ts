@@ -30,6 +30,7 @@ const PAGE_RESET_KEYS = new Set([
   "seller",
   "hideSold",
   "saved",
+  "buyNow",
   "sort",
   "size",
 ]);
@@ -141,6 +142,7 @@ export function buildPatchedBrowseUrl(
       (key === "location" && cleaned === "all") ||
       (key === "hideSold" && cleaned !== "1") ||
       (key === "saved" && cleaned !== "1") ||
+      (key === "buyNow" && cleaned !== "1") ||
       (key === "sort" && cleaned === "newest") ||
       (key === "view" && cleaned === "grid") ||
       (key === "page" && cleaned === "1") ||

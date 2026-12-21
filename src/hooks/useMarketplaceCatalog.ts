@@ -5,12 +5,10 @@ import { DEFAULT_PAGE_SIZE, MARKETPLACE_CATEGORIES } from "@/constants/categorie
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchCatalogFacets, fetchPaginatedListings } from "@/lib/supabase/listingsApi";
 import { subscribeToListings } from "@/lib/supabase/realtimeSub";
+import { fetchReadySellerEmails } from "@/lib/supabase/stripeApi";
 import type {
-  CatalogFacetCounts,
-  CategoryFilter,
-  ListingFilterOptions,
-  MarketplaceListing,
-  PaginatedResult,
+  CatalogFacetCounts, CategoryFilter, ListingFilterOptions,
+  MarketplaceListing, PaginatedResult,
 } from "@/types/marketplace";
 
 export type CatalogStatus = "loading" | "ready" | "error";
@@ -26,6 +24,7 @@ export interface UseMarketplaceCatalogResult {
   locations: string[];
   spotlightListing: MarketplaceListing | null;
   sellerNames: Record<string, string>;
+  readySellerEmails: Set<string>;
   status: CatalogStatus;
   error: string | null;
   isLive: boolean;
@@ -43,30 +42,16 @@ function createEmptyPage(pageSize: number): PaginatedResult<MarketplaceListing> 
 }
 
 const EMPTY_FACETS: CatalogFacetCounts = {
-  categoryCounts: createEmptyCounts(),
-  locations: [],
-  spotlightListing: null,
-  sellerNames: {},
-  totalCount: 0,
+  categoryCounts: createEmptyCounts(), locations: [], spotlightListing: null, sellerNames: {}, totalCount: 0,
 };
 
 export function useMarketplaceCatalog(
   params: UseMarketplaceCatalogParams,
 ): UseMarketplaceCatalogResult {
   const {
-    category = "All",
-    query = "",
-    minPrice = null,
-    maxPrice = null,
-    condition = "all",
-    location = "all",
-    sellerEmail = "",
-    hideSold = false,
-    savedOnly = false,
-    savedIds,
-    sort = "newest",
-    page,
-    pageSize = DEFAULT_PAGE_SIZE,
+    category = "All", query = "", minPrice = null, maxPrice = null, condition = "all",
+    location = "all", sellerEmail = "", hideSold = false, savedOnly = false,
+    savedIds, buyNowOnly = false, sort = "newest", page, pageSize = DEFAULT_PAGE_SIZE,
   } = params;
 
   const configured = isSupabaseConfigured();
@@ -79,6 +64,10 @@ export function useMarketplaceCatalog(
   const [realtimeTick, setRealtimeTick] = useState(0);
   const [isLive, setIsLive] = useState(false);
   const [facets, setFacets] = useState<CatalogFacetCounts>(EMPTY_FACETS);
+  const [readyState, setReadyState] = useState<{ loaded: boolean; emails: Set<string> }>(() => ({
+    loaded: !configured,
+    emails: new Set<string>(),
+  }));
   const [catalogState, setCatalogState] = useState<{
     loaded: boolean;
     pageData: PaginatedResult<MarketplaceListing>;
@@ -114,22 +103,31 @@ export function useMarketplaceCatalog(
   useEffect(() => {
     if (!configured) return;
     const requestId = ++facetsRequestRef.current;
-    void fetchCatalogFacets()
-      .then((nextFacets) => {
-        if (facetsRequestRef.current === requestId) setFacets(nextFacets);
+    void Promise.all([fetchCatalogFacets(), fetchReadySellerEmails()])
+      .then(([nextFacets, nextReadyEmails]) => {
+        if (facetsRequestRef.current !== requestId) return;
+        setFacets(nextFacets);
+        setReadyState({ loaded: true, emails: nextReadyEmails });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (facetsRequestRef.current === requestId) {
+          setReadyState((prev) => ({ ...prev, loaded: true }));
+        }
+      });
   }, [configured, reloadTick, realtimeTick]);
 
+  const readyEmailsKey = useMemo(() => [...readyState.emails].sort().join(","), [readyState.emails]);
+
   useEffect(() => {
-    if (!configured) return;
+    if (!configured || (buyNowOnly && !readyState.loaded)) return;
     const requestId = ++pageRequestRef.current;
     const savedSet = savedIdsKey ? new Set(savedIdsKey.split(",")) : undefined;
+    const readySet = readyEmailsKey ? new Set(readyEmailsKey.split(",")) : new Set<string>();
 
     void fetchPaginatedListings({
       category, query, minPrice, maxPrice, condition, location,
       sellerEmail: sellerEmail || undefined, hideSold, savedOnly,
-      savedIds: savedSet, sort, page, pageSize,
+      savedIds: savedSet, buyNowOnly, readySellerEmails: readySet, sort, page, pageSize,
     })
       .then((nextPage) => {
         if (pageRequestRef.current !== requestId) return;
@@ -143,6 +141,7 @@ export function useMarketplaceCatalog(
   }, [
     configured, category, query, minPrice, maxPrice, condition,
     location, sellerEmail, hideSold, savedOnly, savedIdsKey,
+    buyNowOnly, readyState.loaded, readyEmailsKey,
     sort, page, pageSize, reloadTick, realtimeTick,
   ]);
 
@@ -161,9 +160,7 @@ export function useMarketplaceCatalog(
     locations: facets.locations,
     spotlightListing: facets.spotlightListing,
     sellerNames: facets.sellerNames,
-    status,
-    error: catalogState.error,
-    isLive,
-    retry,
+    readySellerEmails: readyState.emails,
+    status, error: catalogState.error, isLive, retry,
   };
 }

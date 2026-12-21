@@ -8,9 +8,15 @@ import type { MarketplaceListing } from "@/types/marketplace";
 
 export interface SpotlightBannerProps {
   listing: MarketplaceListing;
+  buyNowReady?: boolean;
 }
 
-export function SpotlightBanner({ listing }: SpotlightBannerProps) {
+export function SpotlightBanner({
+  listing,
+  buyNowReady = false,
+}: SpotlightBannerProps) {
+  const canBuyNow =
+    buyNowReady && listing.status === "available" && listing.price >= 0.5;
   return (
     <section className="mkt-proof-band" aria-label="Featured campus pick">
       <article className="mkt-spotlight">
@@ -35,6 +41,9 @@ export function SpotlightBanner({ listing }: SpotlightBannerProps) {
             <span>Featured campus pick</span>
             <span className="mkt-tag">{listing.category}</span>
             <span className="mkt-tag">{listing.condition}</span>
+            {canBuyNow ? (
+              <span className="mkt-tag mkt-tag--buy">Buy Now</span>
+            ) : null}
           </div>
 
           <p className="mkt-spotlight-desc">{listing.description}</p>

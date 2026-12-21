@@ -14,6 +14,7 @@ export interface ActiveFiltersBarProps {
   sellerLabel: string;
   hideSold: boolean;
   savedOnly: boolean;
+  buyNowOnly: boolean;
   onClearSeller: () => void;
   onReset: () => void;
 }
@@ -29,6 +30,7 @@ export function ActiveFiltersBar({
   sellerLabel,
   hideSold,
   savedOnly,
+  buyNowOnly,
   onClearSeller,
   onReset,
 }: ActiveFiltersBarProps) {
@@ -45,7 +47,8 @@ export function ActiveFiltersBar({
     location !== "all" ||
     Boolean(sellerEmail) ||
     hideSold ||
-    savedOnly;
+    savedOnly ||
+    buyNowOnly;
 
   if (!hasAny) return null;
 
@@ -55,6 +58,9 @@ export function ActiveFiltersBar({
       aria-label="Active filters"
     >
       {savedOnly ? <span className="mkt-tag">Saved watchlist</span> : null}
+      {buyNowOnly ? (
+        <span className="mkt-tag mkt-tag--buy">Buy Now ready</span>
+      ) : null}
       {sellerEmail ? (
         <button
           type="button"

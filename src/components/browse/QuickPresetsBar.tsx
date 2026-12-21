@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Clock, Gift, Tag } from "lucide-react";
+import { BadgeCheck, Clock, CreditCard, Gift, Tag } from "lucide-react";
 import type {
   CategoryFilter,
   ListingCondition,
@@ -14,6 +14,7 @@ export interface QuickPresetsBarProps {
   condition: ListingCondition | "all";
   sort: ListingSort;
   hideSold: boolean;
+  buyNowOnly: boolean;
   onApply: (patch: Record<string, string | null>) => void;
 }
 
@@ -24,6 +25,7 @@ export function QuickPresetsBar({
   condition,
   sort,
   hideSold,
+  buyNowOnly,
   onApply,
 }: QuickPresetsBarProps) {
   const under50Active =
@@ -34,6 +36,17 @@ export function QuickPresetsBar({
 
   return (
     <div className="mkt-presets" role="group" aria-label="Quick filter presets">
+      <button
+        type="button"
+        className="mkt-preset-btn"
+        data-active={buyNowOnly ? "true" : undefined}
+        aria-pressed={buyNowOnly}
+        onClick={() => onApply({ buyNow: buyNowOnly ? null : "1" })}
+      >
+        <CreditCard size={13} strokeWidth={1.75} aria-hidden="true" />
+        <span>Buy Now ready</span>
+      </button>
+
       <button
         type="button"
         className="mkt-preset-btn"

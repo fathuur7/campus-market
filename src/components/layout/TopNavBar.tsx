@@ -10,6 +10,7 @@ export function TopNavBar() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isMyListings = pathname === "/my-listings";
+  const isConnect = pathname === "/connect";
   const isCreate = pathname === "/create";
 
   return (
@@ -46,6 +47,14 @@ export function TopNavBar() {
                 aria-current={isMyListings ? "page" : undefined}
               >
                 My listings
+              </Link>
+              <Link
+                href="/connect"
+                className="mkt-topbar-link"
+                data-active={isConnect ? "true" : undefined}
+                aria-current={isConnect ? "page" : undefined}
+              >
+                Seller payouts
               </Link>
             </nav>
 
