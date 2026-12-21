@@ -23,6 +23,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function deriveDisplayName(email: string): string {
+  const local = email.split("@")[0]?.replace(/[._+-]+/g, " ").trim() ?? "";
+  return local.length >= 2 ? local.slice(0, 64) : "Campus Market Seller";
+}
+
 async function resolveOrCreateConnectAccount(
   stripe: Stripe,
   email: string,
@@ -41,10 +46,29 @@ async function resolveOrCreateConnectAccount(
     }
   }
 
-  return stripe.accounts.create({
-    type: "standard",
-    email,
+  const created = await stripe.v2.core.accounts.create({
+    contact_email: email,
+    display_name: deriveDisplayName(email),
+    dashboard: "full",
+    defaults: {
+      responsibilities: {
+        fees_collector: "stripe",
+        losses_collector: "stripe",
+      },
+    },
+    identity: {
+      country: "us",
+    },
+    configuration: {
+      merchant: {
+        capabilities: {
+          card_payments: { requested: true },
+        },
+      },
+    },
   });
+
+  return stripe.accounts.retrieve(created.id);
 }
 
 export async function POST(request: NextRequest) {
@@ -104,11 +128,27 @@ export async function POST(request: NextRequest) {
 
     const origin = getSafeAppOrigin(request);
     const encodedEmail = encodeURIComponent(email);
-    const accountLink = await stripe.accountLinks.create({
+    const refreshUrl = `${origin}/connect?refresh=1&email=${encodedEmail}`;
+    const returnUrl = `${origin}/connect?return=1&email=${encodedEmail}`;
+    const isAlreadyOnboarded = Boolean(account.charges_enabled && account.details_submitted);
+
+    const accountLink = await stripe.v2.core.accountLinks.create({
       account: account.id,
-      type: "account_onboarding",
-      refresh_url: `${origin}/connect?refresh=1&email=${encodedEmail}`,
-      return_url: `${origin}/connect?return=1&email=${encodedEmail}`,
+      use_case: isAlreadyOnboarded
+        ? {
+            type: "account_update",
+            account_update: {
+              refresh_url: refreshUrl,
+              return_url: returnUrl,
+            },
+          }
+        : {
+            type: "account_onboarding",
+            account_onboarding: {
+              refresh_url: refreshUrl,
+              return_url: returnUrl,
+            },
+          },
     });
 
     return NextResponse.json(
