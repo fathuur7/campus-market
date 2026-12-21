@@ -46,7 +46,7 @@ export default async function ListingDetailPage({
   searchParams,
 }: ListingPageProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const { listing, related, sellerListingCount, sellerStripeReady } =
+  const { listing, related, sellerListingCount, sellerStripeReady, readySellerEmails } =
     await fetchListingById(id);
 
   if (!listing) {
@@ -60,6 +60,7 @@ export default async function ListingDetailPage({
       initialRelated={related}
       initialSellerCount={sellerListingCount}
       initialSellerStripeReady={sellerStripeReady}
+      initialReadySellerEmails={readySellerEmails}
       checkoutCancelled={query.checkout === "cancelled"}
     />
   );

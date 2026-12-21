@@ -31,6 +31,10 @@ export function CreateListingFields({
 }: CreateListingFieldsProps) {
   const baseId = useId();
   const id = (name: string) => `${baseId}-${name}`;
+  const trimmedEmail = draft.sellerEmail.trim();
+  const connectHref = trimmedEmail.includes("@")
+    ? `/connect?email=${encodeURIComponent(trimmedEmail)}`
+    : "/connect";
 
   return (
     <>
@@ -106,7 +110,7 @@ export function CreateListingFields({
           hint={
             <>
               Used for buyer replies.{" "}
-              <Link href="/connect" className="mkt-inline-link">
+              <Link href={connectHref} className="mkt-inline-link">
                 Connect with Stripe
               </Link>{" "}
               to enable instant Buy Now.

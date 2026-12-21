@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusRevalidate } from "@/hooks/useFocusRevalidate";
 import { ensureAnonymousSession, getAccessToken } from "@/lib/supabase/authSession";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchMyListings } from "@/lib/supabase/listingsApi";
@@ -50,6 +51,8 @@ export function useMyListings(): UseMyListingsResult {
   const requestRef = useRef(0);
   const listingsRef = useRef(listings);
   const busyRef = useRef(busyIds);
+  const revalidate = useCallback(() => setRealtimeTick((tick) => tick + 1), []);
+  useFocusRevalidate(revalidate, configured);
 
   useEffect(() => { listingsRef.current = listings; }, [listings]);
   useEffect(() => { busyRef.current = busyIds; }, [busyIds]);
@@ -94,7 +97,7 @@ export function useMyListings(): UseMyListingsResult {
       .catch((err: unknown) => {
         if (requestRef.current !== requestId) return;
         setError(err instanceof Error ? err.message : "Could not load your listings.");
-        setStatus("error");
+        setStatus((prev) => (prev === "ready" ? "ready" : "error"));
       });
   }, [configured, reloadTick, realtimeTick]);
 

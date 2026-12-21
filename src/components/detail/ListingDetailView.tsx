@@ -22,6 +22,7 @@ interface ListingDetailViewProps {
   initialRelated: MarketplaceListing[];
   initialSellerCount: number;
   initialSellerStripeReady: boolean;
+  initialReadySellerEmails?: string[];
   checkoutCancelled?: boolean;
 }
 
@@ -31,6 +32,7 @@ export function ListingDetailView({
   initialRelated,
   initialSellerCount,
   initialSellerStripeReady,
+  initialReadySellerEmails,
   checkoutCancelled = false,
 }: ListingDetailViewProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -41,6 +43,7 @@ export function ListingDetailView({
     related: initialRelated,
     sellerListingCount: initialSellerCount,
     sellerStripeReady: initialSellerStripeReady,
+    readySellerEmails: initialReadySellerEmails,
   });
 
   if (detail.status === "not-found") {
@@ -144,7 +147,12 @@ export function ListingDetailView({
           <h2 id="related-listings-heading">More on the campus board</h2>
           <div className="mkt-listings-grid">
             {relatedListings.slice(0, 3).map((item) => (
-              <ListingCard key={item.id} listing={item} viewMode="grid" />
+              <ListingCard
+                key={item.id}
+                listing={item}
+                viewMode="grid"
+                buyNowReady={detail.readySellerEmails.has(item.sellerEmail.trim().toLowerCase())}
+              />
             ))}
           </div>
         </section>

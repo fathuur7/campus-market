@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusRevalidate } from "@/hooks/useFocusRevalidate";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchListingById } from "@/lib/supabase/listingsApi";
 import { subscribeToListings } from "@/lib/supabase/realtimeSub";
-import { fetchSellerStripeReady } from "@/lib/supabase/stripeApi";
+import { fetchReadySellerEmails } from "@/lib/supabase/stripeApi";
 import type { MarketplaceListing } from "@/types/marketplace";
 
 export type ListingDetailStatus = "loading" | "ready" | "not-found" | "error";
@@ -14,6 +15,7 @@ export interface InitialListingDetail {
   related?: MarketplaceListing[];
   sellerListingCount?: number;
   sellerStripeReady?: boolean;
+  readySellerEmails?: string[];
 }
 
 export interface UseListingDetailResult {
@@ -21,6 +23,7 @@ export interface UseListingDetailResult {
   related: MarketplaceListing[];
   sellerListingCount: number;
   sellerStripeReady: boolean;
+  readySellerEmails: ReadonlySet<string>;
   status: ListingDetailStatus;
   error: string | null;
   isLive: boolean;
@@ -33,6 +36,7 @@ interface DetailState {
   related: MarketplaceListing[];
   sellerListingCount: number;
   sellerStripeReady: boolean;
+  readySellerEmails: ReadonlySet<string>;
   status: ListingDetailStatus;
   error: string | null;
 }
@@ -43,6 +47,7 @@ export function useListingDetail(
 ): UseListingDetailResult {
   const configured = isSupabaseConfigured();
   const hasInitialListing = Boolean(initial?.listing);
+  const hasInitialReadyEmails = initial?.readySellerEmails !== undefined;
 
   const [reloadTick, setReloadTick] = useState(0);
   const [realtimeTick, setRealtimeTick] = useState(0);
@@ -54,6 +59,7 @@ export function useListingDetail(
         related: initial.related ?? [],
         sellerListingCount: initial.sellerListingCount ?? 1,
         sellerStripeReady: initial.sellerStripeReady ?? false,
+        readySellerEmails: new Set(initial.readySellerEmails ?? []),
         status: "ready",
         error: null,
       };
@@ -63,6 +69,7 @@ export function useListingDetail(
       related: [],
       sellerListingCount: 0,
       sellerStripeReady: false,
+      readySellerEmails: new Set<string>(),
       status: configured ? "loading" : "error",
       error: configured ? null : "Marketplace connection is not configured yet.",
     };
@@ -70,6 +77,8 @@ export function useListingDetail(
 
   const requestRef = useRef(0);
   const skippedInitialFetchRef = useRef(false);
+  const revalidate = useCallback(() => setRealtimeTick((tick) => tick + 1), []);
+  useFocusRevalidate(revalidate, configured);
 
   useEffect(() => {
     if (!configured) return;
@@ -92,20 +101,18 @@ export function useListingDetail(
 
   useEffect(() => {
     if (!configured) return;
-    if (
-      hasInitialListing &&
-      !skippedInitialFetchRef.current &&
-      reloadTick === 0 &&
-      realtimeTick === 0
-    ) {
+    if (hasInitialListing && !skippedInitialFetchRef.current && reloadTick === 0 && realtimeTick === 0) {
       skippedInitialFetchRef.current = true;
-      const initialEmail = initial?.listing?.sellerEmail;
-      if (initial?.sellerStripeReady === undefined && initialEmail) {
+      const initialEmail = initial?.listing?.sellerEmail?.trim().toLowerCase() ?? "";
+      if (!hasInitialReadyEmails) {
         const requestId = ++requestRef.current;
-        void fetchSellerStripeReady(initialEmail).then((ready) => {
-          if (requestRef.current === requestId) {
-            setState((prev) => ({ ...prev, sellerStripeReady: ready }));
-          }
+        void fetchReadySellerEmails().then((emails) => {
+          if (requestRef.current !== requestId) return;
+          setState((prev) => ({
+            ...prev,
+            readySellerEmails: emails,
+            sellerStripeReady: initialEmail ? emails.has(initialEmail) : prev.sellerStripeReady,
+          }));
         });
       }
       return;
@@ -117,12 +124,8 @@ export function useListingDetail(
         if (requestRef.current !== requestId) return;
         if (result.listing === null) {
           setState({
-            listing: null,
-            related: [],
-            sellerListingCount: 0,
-            sellerStripeReady: false,
-            status: "not-found",
-            error: null,
+            listing: null, related: [], sellerListingCount: 0, sellerStripeReady: false,
+            readySellerEmails: new Set<string>(), status: "not-found", error: null,
           });
           return;
         }
@@ -131,43 +134,26 @@ export function useListingDetail(
           related: result.related,
           sellerListingCount: result.sellerListingCount,
           sellerStripeReady: result.sellerStripeReady,
+          readySellerEmails: new Set(result.readySellerEmails),
           status: "ready",
           error: null,
         });
       })
       .catch((err: unknown) => {
         if (requestRef.current !== requestId) return;
-        const message =
-          err instanceof Error ? err.message : "Could not load listing details.";
-        setState((prev) => ({
-          ...prev,
-          status: prev.listing ? "ready" : "error",
-          error: message,
-        }));
+        const message = err instanceof Error ? err.message : "Could not load listing details.";
+        setState((prev) => ({ ...prev, status: prev.listing ? "ready" : "error", error: message }));
       });
-  }, [
-    configured, hasInitialListing, initial?.listing?.sellerEmail,
-    initial?.sellerStripeReady, listingId, reloadTick, realtimeTick,
-  ]);
+  }, [configured, hasInitialListing, hasInitialReadyEmails, initial?.listing?.sellerEmail, listingId, reloadTick, realtimeTick]);
 
   const retry = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      status: prev.listing ? "ready" : "loading",
-      error: null,
-    }));
+    setState((prev) => ({ ...prev, status: prev.listing ? "ready" : "loading", error: null }));
     setReloadTick((tick) => tick + 1);
   }, []);
 
   return {
-    listing: state.listing,
-    related: state.related,
-    sellerListingCount: state.sellerListingCount,
-    sellerStripeReady: state.sellerStripeReady,
-    status: state.status,
-    error: state.error,
-    isLive,
-    retry,
-    refresh: retry,
+    listing: state.listing, related: state.related, sellerListingCount: state.sellerListingCount,
+    sellerStripeReady: state.sellerStripeReady, readySellerEmails: state.readySellerEmails,
+    status: state.status, error: state.error, isLive, retry, refresh: retry,
   };
 }

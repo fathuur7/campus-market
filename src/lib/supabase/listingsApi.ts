@@ -2,15 +2,14 @@ import { DEFAULT_PAGE_SIZE, MARKETPLACE_CATEGORIES } from "@/constants/categorie
 import { getShortLocation } from "@/lib/marketplace/formatters";
 import { parseMarketplaceListing, UUID_PATTERN } from "@/lib/marketplace/parseListing";
 import { requireSupabase } from "@/lib/supabase/client";
-import { fetchReadySellerEmails, fetchSellerStripeReady } from "@/lib/supabase/stripeApi";
+import { fetchReadySellerEmails } from "@/lib/supabase/stripeApi";
 import type {
-  CatalogFacetCounts, CategoryFilter, ListingFilterOptions,
-  ListingSort, MarketplaceListing, PaginatedResult,
+  CatalogFacetCounts, CategoryFilter, ListingFilterOptions, ListingSort, MarketplaceListing, PaginatedResult,
 } from "@/types/marketplace";
 
 const LISTING_COLUMNS =
   "id, title, description, price, category, condition, listing_type, location, seller_name, seller_email, image_url, status, inquiry_count, owner_id, created_at, updated_at";
-const EMPTY_DETAIL = { listing: null, related: [] as MarketplaceListing[], sellerListingCount: 0, sellerStripeReady: false };
+const EMPTY_DETAIL = { listing: null, related: [] as MarketplaceListing[], sellerListingCount: 0, sellerStripeReady: false, readySellerEmails: [] as string[] };
 const escapeLike = (v: string) => v.replace(/[\\%_]/g, "\\$&");
 const sanitizeSearch = (raw: string) => escapeLike(raw.trim().replace(/[(),*"]/g, " ").replace(/\s+/g, " ").trim());
 
@@ -144,7 +143,7 @@ export async function fetchCatalogFacets(): Promise<CatalogFacetCounts> {
 }
 
 export async function fetchListingById(id: string): Promise<{
-  listing: MarketplaceListing | null; related: MarketplaceListing[]; sellerListingCount: number; sellerStripeReady: boolean;
+  listing: MarketplaceListing | null; related: MarketplaceListing[]; sellerListingCount: number; sellerStripeReady: boolean; readySellerEmails: string[];
 }> {
   const trimmedId = id.trim();
   if (!UUID_PATTERN.test(trimmedId)) return EMPTY_DETAIL;
@@ -154,14 +153,15 @@ export async function fetchListingById(id: string): Promise<{
   const listing = parseMarketplaceListing(data, { supabaseUrl });
   if (listing === null) return EMPTY_DETAIL;
 
-  const [sameCat, others, sellerCount, sellerStripeReady] = await Promise.all([
+  const [sameCat, others, sellerCount, readySet] = await Promise.all([
     supabase.from("listings").select(LISTING_COLUMNS).neq("id", listing.id).eq("status", "available").eq("category", listing.category).order("created_at", { ascending: false }).limit(3),
     supabase.from("listings").select(LISTING_COLUMNS).neq("id", listing.id).eq("status", "available").neq("category", listing.category).order("created_at", { ascending: false }).limit(3),
     supabase.from("listings").select("id", { count: "exact", head: true }).ilike("seller_email", escapeLike(listing.sellerEmail)),
-    fetchSellerStripeReady(listing.sellerEmail),
+    fetchReadySellerEmails(),
   ]);
   const related = [...parseRows(sameCat.data, supabaseUrl), ...parseRows(others.data, supabaseUrl)].slice(0, 3);
-  return { listing, related, sellerListingCount: typeof sellerCount.count === "number" && sellerCount.count >= 1 ? sellerCount.count : 1, sellerStripeReady };
+  const sellerStripeReady = readySet.has(listing.sellerEmail.trim().toLowerCase());
+  return { listing, related, sellerListingCount: typeof sellerCount.count === "number" && sellerCount.count >= 1 ? sellerCount.count : 1, sellerStripeReady, readySellerEmails: [...readySet] };
 }
 
 export async function fetchMyListings(userId: string): Promise<MarketplaceListing[]> {

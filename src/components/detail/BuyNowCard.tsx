@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CreditCard } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { formatPrice } from "@/lib/marketplace/formatters";
@@ -34,6 +34,13 @@ export function BuyNowCard({
 }: BuyNowCardProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Reset submitting state when returning from Stripe Checkout via browser Back (bfcache).
+  useEffect(() => {
+    const handlePageShow = () => setSubmitting(false);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   const breakdown = getSafeBreakdown(priceUsd);
   if (breakdown === null) return null;

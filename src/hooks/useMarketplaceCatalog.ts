@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_PAGE_SIZE, MARKETPLACE_CATEGORIES } from "@/constants/categories";
+import { useFocusRevalidate } from "@/hooks/useFocusRevalidate";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { fetchCatalogFacets, fetchPaginatedListings } from "@/lib/supabase/listingsApi";
 import { subscribeToListings } from "@/lib/supabase/realtimeSub";
@@ -80,6 +81,8 @@ export function useMarketplaceCatalog(
 
   const pageRequestRef = useRef(0);
   const facetsRequestRef = useRef(0);
+  const revalidate = useCallback(() => setRealtimeTick((tick) => tick + 1), []);
+  useFocusRevalidate(revalidate, configured);
 
   useEffect(() => {
     if (!configured) return;

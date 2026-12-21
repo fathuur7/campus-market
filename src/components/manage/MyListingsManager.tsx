@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CreditCard, Plus, RotateCcw } from "lucide-react";
+import {
+  getStoredConnectEmail,
+  subscribeStoredConnectEmail,
+} from "@/components/connect/connectEmailStore";
 import { useMyListings } from "@/hooks/useMyListings";
 import { ManageListingRow } from "./ManageListingRow";
 import { SellerInboxList } from "./SellerInboxList";
@@ -21,6 +25,15 @@ export function MyListingsManager() {
     retry,
   } = useMyListings();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const storedConnectEmail = useSyncExternalStore(
+    subscribeStoredConnectEmail,
+    getStoredConnectEmail,
+    () => "",
+  );
+  const sellerConnectEmail = listings[0]?.sellerEmail.trim() || storedConnectEmail.trim();
+  const connectHref = sellerConnectEmail
+    ? `/connect?email=${encodeURIComponent(sellerConnectEmail)}`
+    : "/connect";
 
   const availableCount = listings.filter(
     (item) => item.status === "available",
@@ -75,7 +88,7 @@ export function MyListingsManager() {
             Enable instant Buy Now checkout on your listings with Stripe Connect (90% direct payout, 10% platform fee).
           </p>
         </div>
-        <Link href="/connect" className="mkt-btn mkt-btn--sm">
+        <Link href={connectHref} className="mkt-btn mkt-btn--sm">
           Seller payouts
         </Link>
       </aside>

@@ -7,6 +7,7 @@ import type { SellerConnectStatus } from "@/types/stripe";
 interface SellerStatusCardProps {
   status: SellerConnectStatus | null;
   checking: boolean;
+  verifying?: boolean;
 }
 
 function StatusFlag({ ready, readyLabel }: { ready: boolean; readyLabel: string }) {
@@ -22,7 +23,7 @@ function StatusFlag({ ready, readyLabel }: { ready: boolean; readyLabel: string 
   );
 }
 
-export function SellerStatusCard({ status, checking }: SellerStatusCardProps) {
+export function SellerStatusCard({ status, checking, verifying = false }: SellerStatusCardProps) {
   const statusTag =
     status === null ? null : status.onboardingComplete ? (
       <span className="mkt-tag mkt-tag--buy">Ready for Buy Now</span>
@@ -53,6 +54,12 @@ export function SellerStatusCard({ status, checking }: SellerStatusCardProps) {
         ) : (
           <>
             <p className="mkt-seller-dept">Checked for {status.email}</p>
+
+            {verifying ? (
+              <p className="mkt-notice" role="status" aria-live="polite">
+                Stripe received your details and is verifying your account. Checking status automatically{"\u2026"}
+              </p>
+            ) : null}
 
             <dl className="mkt-status-list">
               <div className="mkt-status-row">

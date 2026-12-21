@@ -8,6 +8,9 @@ import { fetchOrderReceipt } from "@/lib/supabase/stripeApi";
 import type { OrderReceipt } from "@/types/stripe";
 import { OrderReceiptCard } from "./OrderReceiptCard";
 
+const MAX_AUTO_RETRIES = 4;
+const RETRY_DELAY_MS = 2000;
+
 interface ReceiptState {
   phase: "loading" | "ready" | "error";
   receipt: OrderReceipt | null;
@@ -35,31 +38,52 @@ function OrderSuccessContent({
 
   useEffect(() => {
     if (!sessionId) return;
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
     const reqId = ++requestRef.current;
-    void fetchOrderReceipt(sessionId, listingId || undefined)
-      .then((receipt) => {
-        if (requestRef.current !== reqId) return;
-        if (receipt === null) {
+
+    const attemptFetch = (retryCount: number) => {
+      void fetchOrderReceipt(sessionId, listingId || undefined)
+        .then((receipt) => {
+          if (cancelled || requestRef.current !== reqId) return;
+          if (receipt !== null) {
+            setState({ phase: "ready", receipt, error: null });
+            return;
+          }
+          if (retryCount < MAX_AUTO_RETRIES) {
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              if (!cancelled && requestRef.current === reqId) {
+                attemptFetch(retryCount + 1);
+              }
+            }, RETRY_DELAY_MS);
+            return;
+          }
           setState({
             phase: "error",
             receipt: null,
             error: "Order confirmation is still finalizing. Wait a moment and try again.",
           });
-          return;
-        }
-        setState({ phase: "ready", receipt, error: null });
-      })
-      .catch((err: unknown) => {
-        if (requestRef.current !== reqId) return;
-        setState({
-          phase: "error",
-          receipt: null,
-          error:
-            err instanceof Error
-              ? err.message
-              : "Could not load your order receipt right now.",
+        })
+        .catch((err: unknown) => {
+          if (cancelled || requestRef.current !== reqId) return;
+          setState({
+            phase: "error",
+            receipt: null,
+            error:
+              err instanceof Error
+                ? err.message
+                : "Could not load your order receipt right now.",
+          });
         });
-      });
+    };
+
+    attemptFetch(0);
+
+    return () => {
+      cancelled = true;
+      if (retryTimer !== null) clearTimeout(retryTimer);
+    };
   }, [sessionId, listingId, retryTick]);
 
   function handleRetry() {
@@ -69,13 +93,16 @@ function OrderSuccessContent({
 
   if (state.phase === "loading") {
     return (
-      <div className="mkt-receipt-shell" role="status" aria-label="Verifying Stripe checkout order">
-        <div className="mkt-receipt-card" aria-hidden="true">
-          <div className="mkt-skeleton-line mkt-skeleton-line--med" />
-          <div className="mkt-skeleton-line mkt-skeleton-line--short" />
-          <div className="mkt-skeleton-line" />
-          <div className="mkt-skeleton-line" />
-          <div className="mkt-skeleton-line mkt-skeleton-line--med" />
+      <div className="mkt-receipt-shell" role="status" aria-live="polite" aria-label="Verifying Stripe checkout order">
+        <div className="mkt-receipt-card">
+          <p className="mkt-detail-desc">
+            Confirming payment with Stripe and Supabase{"\u2026"}
+          </p>
+          <div className="mkt-skeleton-line mkt-skeleton-line--med" aria-hidden="true" />
+          <div className="mkt-skeleton-line mkt-skeleton-line--short" aria-hidden="true" />
+          <div className="mkt-skeleton-line" aria-hidden="true" />
+          <div className="mkt-skeleton-line" aria-hidden="true" />
+          <div className="mkt-skeleton-line mkt-skeleton-line--med" aria-hidden="true" />
         </div>
       </div>
     );
