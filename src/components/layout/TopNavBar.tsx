@@ -58,19 +58,21 @@ export function TopNavBar() {
               </Link>
             </nav>
 
-            <ThemeToggle />
+            <div className="mkt-topbar-cta">
+              <ThemeToggle />
 
-            <Link
-              href="/create"
-              aria-current={isCreate ? "page" : undefined}
-              className={
-                isHome
-                  ? "mkt-btn mkt-btn--primary mkt-btn--sm"
-                  : "mkt-btn mkt-btn--sm"
-              }
-            >
-              Sell an item
-            </Link>
+              <Link
+                href="/create"
+                aria-current={isCreate ? "page" : undefined}
+                className={
+                  isHome
+                    ? "mkt-btn mkt-btn--primary mkt-btn--sm"
+                    : "mkt-btn mkt-btn--sm"
+                }
+              >
+                Sell an item
+              </Link>
+            </div>
           </div>
         </div>
       </div>
